@@ -26,7 +26,7 @@ from phantom.base_connector import BaseConnector
 from phantom.rules import vault_info
 from phantom.vault import Vault
 
-from requesttracker_consts import *
+import requesttracker_consts as consts
 
 
 class RetVal(tuple):
@@ -58,7 +58,7 @@ class RTConnector(BaseConnector):
         config = self.get_config()
 
         # Grab config variables
-        request_url = config[RT_JSON_DEVICE_URL].strip("/")
+        request_url = config[consts.RT_JSON_DEVICE_URL].strip("/")
         self._base_url = f"{request_url}/REST/1.0/"
         self._host = self._base_url[request_url.find("//") + 2 :]
         self._username = config.get(phantom.APP_JSON_USERNAME)
@@ -81,7 +81,7 @@ class RTConnector(BaseConnector):
         """
 
         error_code = None
-        error_msg = ERROR_MSG_UNAVAILABLE
+        error_msg = consts.ERROR_MSG_UNAVAILABLE
 
         try:
             if hasattr(e, "args"):
@@ -108,7 +108,7 @@ class RTConnector(BaseConnector):
 
         return RetVal(
             action_result.set_status(
-                phantom.APP_ERROR, RT_ERROR_EMPTY_RESPONSE.format(code=response.status_code)
+                phantom.APP_ERROR, consts.RT_ERROR_EMPTY_RESPONSE.format(code=response.status_code)
             ),
             None,
         )
@@ -322,7 +322,7 @@ class RTConnector(BaseConnector):
         action_result = self.add_action_result(ActionResult(param))
 
         # Progress
-        self.save_progress(RT_USING_BASE_URL, base_url=self._base_url)
+        self.save_progress(consts.RT_USING_BASE_URL, base_url=self._base_url)
 
         # Connectivity
         self.save_progress(phantom.APP_PROG_CONNECTING_TO_ELLIPSES, self._host)
@@ -363,7 +363,7 @@ class RTConnector(BaseConnector):
         action_result = self.add_action_result(ActionResult(param))
 
         # Progress
-        self.save_progress(RT_USING_BASE_URL, base_url=self._base_url)
+        self.save_progress(consts.RT_USING_BASE_URL, base_url=self._base_url)
 
         # Connectivity
         self.save_progress(phantom.APP_PROG_CONNECTING_TO_ELLIPSES, self._host)
@@ -372,10 +372,10 @@ class RTConnector(BaseConnector):
         if phantom.is_fail(self._create_rt_session(action_result)):
             return phantom.APP_ERROR
 
-        ticket_id = param[RT_JSON_ID]
-        fields = param.get(RT_JSON_FIELDS)
-        subject = param.get(RT_JSON_SUBJECT)
-        comment = param.get(RT_JSON_COMMENT)
+        ticket_id = param[consts.RT_JSON_ID]
+        fields = param.get(consts.RT_JSON_FIELDS)
+        subject = param.get(consts.RT_JSON_SUBJECT)
+        comment = param.get(consts.RT_JSON_COMMENT)
 
         if not any([fields, subject, comment]):
             return action_result.set_status(
@@ -459,7 +459,7 @@ class RTConnector(BaseConnector):
         if phantom.is_fail(self._get_ticket_details(ticket_id, action_result)):
             return action_result.get_status()
 
-        return action_result.set_status(phantom.APP_SUCCESS, RT_SUCC_UPDATE_TICKET)
+        return action_result.set_status(phantom.APP_SUCCESS, consts.RT_SUCC_UPDATE_TICKET)
 
     def _create_ticket(self, param):
         # Create action result
@@ -469,11 +469,11 @@ class RTConnector(BaseConnector):
         if phantom.is_fail(self._create_rt_session(action_result)):
             return action_result.get_status()
 
-        queue = param.get(RT_JSON_QUEUE, DEFAULT_QUEUE)
-        subject = param[RT_JSON_SUBJECT]
-        text = param[RT_JSON_TEXT]
-        priority = param.get(RT_JSON_PRIORITY, DEFAULT_PRIORITY)
-        owner = param.get(RT_JSON_OWNER)
+        queue = param.get(consts.RT_JSON_QUEUE, consts.DEFAULT_QUEUE)
+        subject = param[consts.RT_JSON_SUBJECT]
+        text = param[consts.RT_JSON_TEXT]
+        priority = param.get(consts.RT_JSON_PRIORITY, consts.DEFAULT_PRIORITY)
+        owner = param.get(consts.RT_JSON_OWNER)
 
         queue = self.handle_multiline_subject(queue)
         priority = self.handle_multiline_subject(priority)
@@ -483,7 +483,7 @@ class RTConnector(BaseConnector):
 
         # create the content dictionary
         content = {
-            "content": f"Queue: {queue}\nSubject: {subject}\nText: {text} \n \n ---- \n {RT_TICKET_FOOTNOTE}{self.get_container_id()}\nPriority: {priority}\nOwner: {owner}"
+            "content": f"Queue: {queue}\nSubject: {subject}\nText: {text} \n \n ---- \n {consts.RT_TICKET_FOOTNOTE}{self.get_container_id()}\nPriority: {priority}\nOwner: {owner}"
         }
 
         ret_val, resp_text = self._make_rest_call(
@@ -518,15 +518,15 @@ class RTConnector(BaseConnector):
         if not ticket_id:
             return action_result.set_status(phantom.APP_ERROR, "Ticket creation failed")
 
-        self.save_progress(RT_CREATED_TICKET)
+        self.save_progress(consts.RT_CREATED_TICKET)
 
         data = {}
 
         action_result.add_data(data)
-        data[RT_JSON_ID] = ticket_id
-        data[RT_JSON_SUBJECT] = param[RT_JSON_SUBJECT]
+        data[consts.RT_JSON_ID] = ticket_id
+        data[consts.RT_JSON_SUBJECT] = param[consts.RT_JSON_SUBJECT]
 
-        action_result.set_summary({RT_JSON_NEW_TICKET_ID: ticket_id})
+        action_result.set_summary({consts.RT_JSON_NEW_TICKET_ID: ticket_id})
 
         return action_result.set_status(phantom.APP_SUCCESS)
 
@@ -552,27 +552,27 @@ class RTConnector(BaseConnector):
                 ticket_info[key] = value.strip()
 
         data = {}
-        data[RT_JSON_ID] = ticket_id
-        data[RT_JSON_QUEUE] = ticket_info.get("Queue")
-        data[RT_JSON_OWNER] = ticket_info.get("Owner")
-        data[RT_JSON_CREATOR] = ticket_info.get("Creator")
-        data[RT_JSON_SUBJECT] = ticket_info.get("Subject")
-        data[RT_JSON_STATUS] = ticket_info.get("Status")
-        data[RT_JSON_PRIORITY] = ticket_info.get("Priority")
-        data[RT_JSON_INITIALPRIORITY] = ticket_info.get("InitialPriority")
-        data[RT_JSON_FINALPRIORITY] = ticket_info.get("FinalPriority")
-        data[RT_JSON_REQUESTORS] = ticket_info.get("Requestors")
-        data[RT_JSON_CC] = ticket_info.get("Cc")
-        data[RT_JSON_ADMINCC] = ticket_info.get("AdminCc")
-        data[RT_JSON_CREATED] = ticket_info.get("Created")
-        data[RT_JSON_STARTS] = ticket_info.get("Starts")
-        data[RT_JSON_STARTED] = ticket_info.get("Started")
-        data[RT_JSON_DUE] = ticket_info.get("Due")
-        data[RT_JSON_RESOLVED] = ticket_info.get("Resolved")
-        data[RT_JSON_TOLD] = ticket_info.get("Told")
-        data[RT_JSON_TIMEESTIMATED] = ticket_info.get("TimeEstimated")
-        data[RT_JSON_TIMEWORKED] = ticket_info.get("TimeWorked")
-        data[RT_JSON_TIMELEFT] = ticket_info.get("TimeLeft")
+        data[consts.RT_JSON_ID] = ticket_id
+        data[consts.RT_JSON_QUEUE] = ticket_info.get("Queue")
+        data[consts.RT_JSON_OWNER] = ticket_info.get("Owner")
+        data[consts.RT_JSON_CREATOR] = ticket_info.get("Creator")
+        data[consts.RT_JSON_SUBJECT] = ticket_info.get("Subject")
+        data[consts.RT_JSON_STATUS] = ticket_info.get("Status")
+        data[consts.RT_JSON_PRIORITY] = ticket_info.get("Priority")
+        data[consts.RT_JSON_INITIALPRIORITY] = ticket_info.get("InitialPriority")
+        data[consts.RT_JSON_FINALPRIORITY] = ticket_info.get("FinalPriority")
+        data[consts.RT_JSON_REQUESTORS] = ticket_info.get("Requestors")
+        data[consts.RT_JSON_CC] = ticket_info.get("Cc")
+        data[consts.RT_JSON_ADMINCC] = ticket_info.get("AdminCc")
+        data[consts.RT_JSON_CREATED] = ticket_info.get("Created")
+        data[consts.RT_JSON_STARTS] = ticket_info.get("Starts")
+        data[consts.RT_JSON_STARTED] = ticket_info.get("Started")
+        data[consts.RT_JSON_DUE] = ticket_info.get("Due")
+        data[consts.RT_JSON_RESOLVED] = ticket_info.get("Resolved")
+        data[consts.RT_JSON_TOLD] = ticket_info.get("Told")
+        data[consts.RT_JSON_TIMEESTIMATED] = ticket_info.get("TimeEstimated")
+        data[consts.RT_JSON_TIMEWORKED] = ticket_info.get("TimeWorked")
+        data[consts.RT_JSON_TIMELEFT] = ticket_info.get("TimeLeft")
 
         action_result.add_data(data)
 
@@ -589,12 +589,12 @@ class RTConnector(BaseConnector):
             return action_result.get_status()
 
         # get the ticket ID
-        ticket_id = param[RT_JSON_ID]
+        ticket_id = param[consts.RT_JSON_ID]
         self.debug_print("Getting ticket details")
         if phantom.is_fail(self._get_ticket_details(ticket_id, action_result)):
             return action_result.get_status()
 
-        return action_result.set_status(phantom.APP_SUCCESS, RT_SUCC_GET_TICKET)
+        return action_result.set_status(phantom.APP_SUCCESS, consts.RT_SUCC_GET_TICKET)
 
     def _list_tickets(self, param):
         # Create the action result
@@ -604,8 +604,8 @@ class RTConnector(BaseConnector):
         if phantom.is_fail(self._create_rt_session(action_result)):
             return action_result.get_status()
 
-        queue = param.get(RT_JSON_QUEUE, DEFAULT_QUEUE)
-        query = param.get(RT_JSON_QUERY, "").strip()
+        queue = param.get(consts.RT_JSON_QUEUE, consts.DEFAULT_QUEUE)
+        query = param.get(consts.RT_JSON_QUERY, "").strip()
 
         if query and not query.startswith("AND"):
             query = f" AND {query}"
@@ -644,7 +644,7 @@ class RTConnector(BaseConnector):
 
             action_result.add_data(ar.get_data()[0])
 
-        action_result.set_summary({RT_TOTAL_ISSUES: len(tickets)})
+        action_result.set_summary({consts.RT_TOTAL_ISSUES: len(tickets)})
 
         return action_result.set_status(phantom.APP_SUCCESS)
 
@@ -657,7 +657,7 @@ class RTConnector(BaseConnector):
             return action_result.get_status()
 
         # Grab the ticket ID
-        ticket_id = param[RT_JSON_ID]
+        ticket_id = param[consts.RT_JSON_ID]
 
         # Query the device for the list of attachments of the ticket
         ret_val, resp_text = self._make_rest_call(f"ticket/{ticket_id}/attachments", action_result)
@@ -731,8 +731,8 @@ class RTConnector(BaseConnector):
             return action_result.get_status()
 
         # Get parameters
-        ticket_id = param[RT_JSON_ID]
-        attachment_id = param[RT_JSON_ATTACHMENT]
+        ticket_id = param[consts.RT_JSON_ID]
+        attachment_id = param[consts.RT_JSON_ATTACHMENT]
 
         # Set up the result data
         data = action_result.add_data(dict())
@@ -842,7 +842,7 @@ class RTConnector(BaseConnector):
         if file_info["metadata"].get("md5"):
             data["md5"] = file_info["metadata"]["md5"]
 
-        return action_result.set_status(phantom.APP_SUCCESS, RT_SUCC_GET_ATTACHMENT)
+        return action_result.set_status(phantom.APP_SUCCESS, consts.RT_SUCC_GET_ATTACHMENT)
 
     def _add_attachment(self, param):
         # Create action result
@@ -853,8 +853,8 @@ class RTConnector(BaseConnector):
             return action_result.get_status()
 
         # Get params
-        ticket_id = param[RT_JSON_ID]
-        vault_id = param[RT_JSON_VAULT]
+        ticket_id = param[consts.RT_JSON_ID]
+        vault_id = param[consts.RT_JSON_VAULT]
         comment = param.get("comment")
 
         # Set default comment
@@ -906,7 +906,7 @@ class RTConnector(BaseConnector):
         ):
             return action_result.get_status()
 
-        return action_result.set_status(phantom.APP_SUCCESS, RT_SUCC_ADD_ATTACHMENT)
+        return action_result.set_status(phantom.APP_SUCCESS, consts.RT_SUCC_ADD_ATTACHMENT)
 
     def handle_action(self, param):
         """Function that handles all the actions
@@ -976,7 +976,7 @@ if __name__ == "__main__":
         try:
             print("Accessing the Login page")
             login_url = RTConnector._get_phantom_base_url() + "/login"
-            r = requests.get(login_url, verify=verify, timeout=DEFAULT_TIMEOUT)
+            r = requests.get(login_url, verify=verify, timeout=consts.DEFAULT_TIMEOUT)
             csrftoken = r.cookies["csrftoken"]
 
             data = dict()
@@ -990,7 +990,7 @@ if __name__ == "__main__":
 
             print("Logging into Platform to get the session id")
             r2 = requests.post(
-                login_url, verify=verify, timeout=DEFAULT_TIMEOUT, data=data, headers=headers
+                login_url, verify=verify, timeout=consts.DEFAULT_TIMEOUT, data=data, headers=headers
             )
             session_id = r2.cookies["sessionid"]
         except Exception as e:
