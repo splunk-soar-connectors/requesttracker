@@ -106,7 +106,12 @@ class RTConnector(BaseConnector):
         if response.status_code == 200:
             return RetVal(phantom.APP_SUCCESS, {})
 
-        return RetVal(action_result.set_status(phantom.APP_ERROR, RT_ERROR_EMPTY_RESPONSE.format(code=response.status_code)), None)
+        return RetVal(
+            action_result.set_status(
+                phantom.APP_ERROR, RT_ERROR_EMPTY_RESPONSE.format(code=response.status_code)
+            ),
+            None,
+        )
 
     def _process_text_response(self, response, action_result):
         # A text reponse is expected for every action
@@ -156,16 +161,29 @@ class RTConnector(BaseConnector):
             resp_json = r.json()
         except Exception as e:
             error_message = self._get_error_message_from_exception(e)
-            return RetVal(action_result.set_status(phantom.APP_ERROR, f"Unable to parse JSON response. Error: {error_message}"), None)
+            return RetVal(
+                action_result.set_status(
+                    phantom.APP_ERROR, f"Unable to parse JSON response. Error: {error_message}"
+                ),
+                None,
+            )
 
         # Please specify the status codes here
         if 200 <= r.status_code < 399:
             if "error" in resp_json:
-                return RetVal(action_result.set_status(phantom.APP_ERROR, "API returned an error. Error: {}".format(resp_json["error"])), None)
+                return RetVal(
+                    action_result.set_status(
+                        phantom.APP_ERROR,
+                        "API returned an error. Error: {}".format(resp_json["error"]),
+                    ),
+                    None,
+                )
             return RetVal(phantom.APP_SUCCESS, resp_json)
 
         # You should process the error returned in the json
-        message = "Error from server. Status Code: {} Data from server: {}".format(r.status_code, r.text.replace("{", "{{").replace("}", "}}"))
+        message = "Error from server. Status Code: {} Data from server: {}".format(
+            r.status_code, r.text.replace("{", "{{").replace("}", "}}")
+        )
 
         return RetVal(action_result.set_status(phantom.APP_ERROR, message), None)
 
@@ -203,13 +221,24 @@ class RTConnector(BaseConnector):
 
         return RetVal(action_result.set_status(phantom.APP_ERROR, message), None)
 
-    def _make_rest_call(self, endpoint, action_result, headers=None, params=None, data=None, files=None, method="get"):
+    def _make_rest_call(
+        self,
+        endpoint,
+        action_result,
+        headers=None,
+        params=None,
+        data=None,
+        files=None,
+        method="get",
+    ):
         resp_json = None
 
         try:
             request_func = getattr(self._session, method)
         except AttributeError:
-            return RetVal(action_result.set_status(phantom.APP_ERROR, f"Invalid method: {method}"), resp_json)
+            return RetVal(
+                action_result.set_status(phantom.APP_ERROR, f"Invalid method: {method}"), resp_json
+            )
 
         if params is None:
             params = {}
@@ -221,15 +250,22 @@ class RTConnector(BaseConnector):
             r = request_func(url, data=data, files=files, headers=headers, params=params)
         except Exception as e:
             return RetVal(
-                action_result.set_status(phantom.APP_ERROR, f"Error Connecting to server. Details: {self._get_error_message_from_exception(e)}"),
+                action_result.set_status(
+                    phantom.APP_ERROR,
+                    f"Error Connecting to server. Details: {self._get_error_message_from_exception(e)}",
+                ),
                 resp_json,
             )
 
-        if self.get_action_identifier() == self.ACTION_ID_GET_ATTACHMENT and endpoint.endswith("content"):
+        if self.get_action_identifier() == self.ACTION_ID_GET_ATTACHMENT and endpoint.endswith(
+            "content"
+        ):
             if 200 <= r.status_code < 300:
                 return phantom.APP_SUCCESS, r
-            message = "Error downloading attachment content. Status Code: {} Data from server: {}".format(
-                r.status_code, r.text.replace("{", "{{").replace("}", "}}")
+            message = (
+                "Error downloading attachment content. Status Code: {} Data from server: {}".format(
+                    r.status_code, r.text.replace("{", "{{").replace("}", "}}")
+                )
             )
             return RetVal(action_result.set_status(phantom.APP_ERROR, message), None)
 
@@ -240,7 +276,9 @@ class RTConnector(BaseConnector):
         if self._username and self._password:
             data = {"user": self._username, "pass": self._password}
 
-        ret_val, _response = self._make_rest_call("", action_result, data=data, headers=None, method="post")
+        ret_val, _response = self._make_rest_call(
+            "", action_result, data=data, headers=None, method="post"
+        )
 
         return ret_val
 
@@ -316,7 +354,9 @@ class RTConnector(BaseConnector):
                 continue
             if any(marker in lowered for marker in rejection_markers):
                 detail = line.lstrip("# ").strip()
-                return action_result.set_status(phantom.APP_ERROR, f"RT rejected the {operation}: {detail}")
+                return action_result.set_status(
+                    phantom.APP_ERROR, f"RT rejected the {operation}: {detail}"
+                )
         return phantom.APP_SUCCESS
 
     def _update_ticket(self, param):
@@ -338,7 +378,10 @@ class RTConnector(BaseConnector):
         comment = param.get(RT_JSON_COMMENT)
 
         if not any([fields, subject, comment]):
-            return action_result.set_status(phantom.APP_ERROR, "At least one parameter of fields, subject, or comment is required")
+            return action_result.set_status(
+                phantom.APP_ERROR,
+                "At least one parameter of fields, subject, or comment is required",
+            )
 
         if fields:
             try:
@@ -347,7 +390,9 @@ class RTConnector(BaseConnector):
                     fields = {key: value for x in fields for key, value in x.items()}
             except Exception as e:
                 error_message = self._get_error_message_from_exception(e)
-                return action_result.set_status(phantom.APP_ERROR, "Fields paramter is not valid JSON", error_message)
+                return action_result.set_status(
+                    phantom.APP_ERROR, "Fields paramter is not valid JSON", error_message
+                )
         else:
             fields = {}
 
@@ -356,10 +401,19 @@ class RTConnector(BaseConnector):
 
         if fields:
             # Create the content string
-            content = {"content": "\n".join([f"{self.handle_multiline_subject(k)}: {self.handle_multiline_text(v)}" for k, v in fields.items()])}
+            content = {
+                "content": "\n".join(
+                    [
+                        f"{self.handle_multiline_subject(k)}: {self.handle_multiline_text(v)}"
+                        for k, v in fields.items()
+                    ]
+                )
+            }
 
             # Send the edit post request
-            ret_val, resp_text = self._make_rest_call(f"ticket/{ticket_id}/edit", action_result, data=content, method="post")
+            ret_val, resp_text = self._make_rest_call(
+                f"ticket/{ticket_id}/edit", action_result, data=content, method="post"
+            )
 
             if phantom.is_fail(ret_val):
                 return ret_val
@@ -368,9 +422,15 @@ class RTConnector(BaseConnector):
 
             for line in resp_text.split("\n"):
                 if line.startswith("#") and "Unknown field" in line:
-                    self.debug_print("WARNING: {} is an unknown field and was not included in ticket update".format(line.split(":")[0][2:]))
+                    self.debug_print(
+                        "WARNING: {} is an unknown field and was not included in ticket update".format(
+                            line.split(":")[0][2:]
+                        )
+                    )
 
-            if phantom.is_fail(self._check_rt_write_rejection(resp_text, action_result, "ticket edit")):
+            if phantom.is_fail(
+                self._check_rt_write_rejection(resp_text, action_result, "ticket edit")
+            ):
                 return action_result.get_status()
 
         if comment:
@@ -382,12 +442,16 @@ class RTConnector(BaseConnector):
             content = {"content": f"id: {ticket_id}\nAction: comment\nText: {comment}"}
 
             # Send the comment post request
-            ret_val, resp_text = self._make_rest_call(f"ticket/{ticket_id}/comment", action_result, data=content, method="post")
+            ret_val, resp_text = self._make_rest_call(
+                f"ticket/{ticket_id}/comment", action_result, data=content, method="post"
+            )
 
             if phantom.is_fail(ret_val):
                 return ret_val
 
-            if phantom.is_fail(self._check_rt_write_rejection(resp_text, action_result, "ticket comment")):
+            if phantom.is_fail(
+                self._check_rt_write_rejection(resp_text, action_result, "ticket comment")
+            ):
                 return action_result.get_status()
 
         self.save_progress("Ticket updated")
@@ -422,22 +486,32 @@ class RTConnector(BaseConnector):
             "content": f"Queue: {queue}\nSubject: {subject}\nText: {text} \n \n ---- \n {RT_TICKET_FOOTNOTE}{self.get_container_id()}\nPriority: {priority}\nOwner: {owner}"
         }
 
-        ret_val, resp_text = self._make_rest_call("ticket/new", action_result, data=content, method="post")
+        ret_val, resp_text = self._make_rest_call(
+            "ticket/new", action_result, data=content, method="post"
+        )
 
         if phantom.is_fail(ret_val):
             return ret_val
 
         if "# Could not create ticket." in resp_text:
             if "Queue not set" in resp_text:
-                return action_result.set_status(phantom.APP_ERROR, "Error creating ticket. Invalid queue given.")
-            return action_result.set_status(phantom.APP_ERROR, f"Error creating ticket. Response from server:\n{resp_text}")
+                return action_result.set_status(
+                    phantom.APP_ERROR, "Error creating ticket. Invalid queue given."
+                )
+            return action_result.set_status(
+                phantom.APP_ERROR, f"Error creating ticket. Response from server:\n{resp_text}"
+            )
 
         ticket_id = None
 
         for line in resp_text.split("\n"):
             if line.startswith("#"):
                 if "Unknown field" in line:
-                    self.debug_print("WARNING: {} is an unknown field and was not included in ticket creation".format(line.split(":")[0][2:]))
+                    self.debug_print(
+                        "WARNING: {} is an unknown field and was not included in ticket creation".format(
+                            line.split(":")[0][2:]
+                        )
+                    )
                 else:
                     ticket_id = re.findall(r"\d+", line)[0]
 
@@ -464,7 +538,9 @@ class RTConnector(BaseConnector):
             return ret_val
 
         if re.findall("# Ticket .+ does not exist.", resp_text):
-            return action_result.set_status(phantom.APP_ERROR, f"Ticket {ticket_id} does not exist.")
+            return action_result.set_status(
+                phantom.APP_ERROR, f"Ticket {ticket_id} does not exist."
+            )
 
         ticket_info = {}
 
@@ -538,7 +614,9 @@ class RTConnector(BaseConnector):
         query = f"Queue='{queue}'{query}"
 
         # Query the device for the list of tickets
-        ret_val, resp_text = self._make_rest_call("search/ticket", action_result, params={"query": query})
+        ret_val, resp_text = self._make_rest_call(
+            "search/ticket", action_result, params={"query": query}
+        )
 
         if phantom.is_fail(ret_val):
             return ret_val
@@ -550,14 +628,18 @@ class RTConnector(BaseConnector):
         tickets = [x.split(":")[0] for x in resp_text.strip().split("\n")[2:]]
 
         if tickets and "Invalid query" in tickets[0]:
-            return action_result.set_status(phantom.APP_ERROR, f"Given query is invalid. Details:\n\n{resp_text}")
+            return action_result.set_status(
+                phantom.APP_ERROR, f"Given query is invalid. Details:\n\n{resp_text}"
+            )
 
         # Tickets will be a list of tuples, where the first element will be the ticket ID and the second element will be the subject
         for ticket in tickets:
             ar = ActionResult()
 
             if phantom.is_fail(self._get_ticket_details(ticket, ar)):
-                self.debug_print(f"Could not get ticket details for ID {ticket}: {ar.get_message()}")
+                self.debug_print(
+                    f"Could not get ticket details for ID {ticket}: {ar.get_message()}"
+                )
                 continue
 
             action_result.add_data(ar.get_data()[0])
@@ -584,7 +666,9 @@ class RTConnector(BaseConnector):
             return ret_val
 
         if re.findall("# Ticket .+ does not exist.", resp_text):
-            return action_result.set_status(phantom.APP_ERROR, f"Ticket {ticket_id} does not exist.")
+            return action_result.set_status(
+                phantom.APP_ERROR, f"Ticket {ticket_id} does not exist."
+            )
 
         # Find the start of the attachments list
         resp_text = resp_text.strip()
@@ -595,7 +679,11 @@ class RTConnector(BaseConnector):
             return action_result.set_status(phantom.APP_SUCCESS)
 
         # Each attachment it on a separate line in the third "block" of text
-        attachments = [x.strip() for x in resp_text[attachment_index + len("Attachments:") :].split("\n") if x.strip()]
+        attachments = [
+            x.strip()
+            for x in resp_text[attachment_index + len("Attachments:") :].split("\n")
+            if x.strip()
+        ]
 
         # Set the summary
         action_result.set_summary({"attachments": len(attachments)})
@@ -615,7 +703,10 @@ class RTConnector(BaseConnector):
             data["ticket_id"] = ticket_id
             attachment_id_match = re.match(r"(\d+):", attachment)
             if not attachment_id_match:
-                return action_result.set_status(phantom.APP_ERROR, "Unable to parse attachment details returned by Request Tracker")
+                return action_result.set_status(
+                    phantom.APP_ERROR,
+                    "Unable to parse attachment details returned by Request Tracker",
+                )
 
             data["attachment_id"] = attachment_id_match.group(1)
 
@@ -649,16 +740,23 @@ class RTConnector(BaseConnector):
         data["attachment_id"] = attachment_id
 
         # Request the attachment meta data
-        ret_val, resp_text = self._make_rest_call(f"ticket/{ticket_id}/attachments/{attachment_id}", action_result)
+        ret_val, resp_text = self._make_rest_call(
+            f"ticket/{ticket_id}/attachments/{attachment_id}", action_result
+        )
 
         if phantom.is_fail(ret_val):
             return ret_val
 
         if "# Invalid attachment id" in resp_text:
-            return action_result.set_status(phantom.APP_ERROR, f"Attachment with ID {attachment_id} not found on ticket {ticket_id}")
+            return action_result.set_status(
+                phantom.APP_ERROR,
+                f"Attachment with ID {attachment_id} not found on ticket {ticket_id}",
+            )
 
         if re.findall("# Ticket .+ does not exist.", resp_text):
-            return action_result.set_status(phantom.APP_ERROR, f"Ticket {ticket_id} does not exist.")
+            return action_result.set_status(
+                phantom.APP_ERROR, f"Ticket {ticket_id} does not exist."
+            )
 
         # Look for the filename in the meta data
         filename_index = resp_text.find("filename")
@@ -679,7 +777,9 @@ class RTConnector(BaseConnector):
         length_index = resp_text.find("Content-Length")
 
         if length_index == -1:
-            return action_result.set_status(phantom.APP_ERROR, "Cannot find Content-Length of attachment")
+            return action_result.set_status(
+                phantom.APP_ERROR, "Cannot find Content-Length of attachment"
+            )
 
         start_length = resp_text.find(":", length_index) + 2
         end_length = resp_text.find("\n", length_index)
@@ -687,10 +787,14 @@ class RTConnector(BaseConnector):
         length = int(resp_text[start_length:end_length])
 
         if length == 0:
-            return action_result.set_status(phantom.APP_SUCCESS, "File is empty, nothing to do here")
+            return action_result.set_status(
+                phantom.APP_SUCCESS, "File is empty, nothing to do here"
+            )
 
         # Request the attachment content
-        ret_val, response = self._make_rest_call(f"ticket/{ticket_id}/attachments/{attachment_id}/content", action_result)
+        ret_val, response = self._make_rest_call(
+            f"ticket/{ticket_id}/attachments/{attachment_id}/content", action_result
+        )
 
         if phantom.is_fail(ret_val):
             return ret_val
@@ -701,21 +805,30 @@ class RTConnector(BaseConnector):
         # find first newline
         skip = content.find(b"\n")
         if skip == -1:
-            return action_result.set_status(phantom.APP_ERROR, "Cannot find first line of file content")
+            return action_result.set_status(
+                phantom.APP_ERROR, "Cannot find first line of file content"
+            )
         # skip first and second newline
         skip += 2
 
         # Let the actiond handle i/o exceptions and return the errors.
-        ret_val = Vault.create_attachment(content[skip : length + skip], self.get_container_id(), file_name=file_name)
+        ret_val = Vault.create_attachment(
+            content[skip : length + skip], self.get_container_id(), file_name=file_name
+        )
 
         if ret_val["succeeded"] is not True:
-            return action_result.set_status(phantom.APP_ERROR, "Error saving file to vault: {}".format(ret_val.get("error", "Unknwon error")))
+            return action_result.set_status(
+                phantom.APP_ERROR,
+                "Error saving file to vault: {}".format(ret_val.get("error", "Unknwon error")),
+            )
 
         vault_id = ret_val["vault_id"]
         _, _, file_info = vault_info(vault_id=vault_id, container_id=self.get_container_id())
 
         if len(file_info) == 0:
-            return action_result.set_status(phantom.APP_ERROR, "File not found in vault after adding")
+            return action_result.set_status(
+                phantom.APP_ERROR, "File not found in vault after adding"
+            )
 
         file_info = file_info[0]
 
@@ -754,7 +867,9 @@ class RTConnector(BaseConnector):
         _, _, file_info = vault_info(vault_id=vault_id, container_id=self.get_container_id())
 
         if not file_info:
-            return action_result.set_status(phantom.APP_ERROR, "Vault ID is invalid. Vault file not found")
+            return action_result.set_status(
+                phantom.APP_ERROR, "Vault ID is invalid. Vault file not found"
+            )
 
         file_info = file_info[0]
 
@@ -765,18 +880,30 @@ class RTConnector(BaseConnector):
             file_info["name"] = vault_id
 
         if "\r" in file_info["name"] or "\n" in file_info["name"]:
-            return action_result.set_status(phantom.APP_ERROR, "Vault file name cannot contain line breaks")
+            return action_result.set_status(
+                phantom.APP_ERROR, "Vault file name cannot contain line breaks"
+            )
 
         # Create payload for request
-        content = {"content": "Action: comment\nText: {}\nAttachment: {}".format(comment, file_info["name"])}
-        upfile = {"attachment_1": (file_info["name"], open(file_info["path"], "rb"), file_content_type)}
+        content = {
+            "content": "Action: comment\nText: {}\nAttachment: {}".format(
+                comment, file_info["name"]
+            )
+        }
+        upfile = {
+            "attachment_1": (file_info["name"], open(file_info["path"], "rb"), file_content_type)
+        }
 
-        ret_val, resp_text = self._make_rest_call(f"ticket/{ticket_id}/comment", action_result, data=content, files=upfile, method="post")
+        ret_val, resp_text = self._make_rest_call(
+            f"ticket/{ticket_id}/comment", action_result, data=content, files=upfile, method="post"
+        )
 
         if phantom.is_fail(ret_val):
             return ret_val
 
-        if phantom.is_fail(self._check_rt_write_rejection(resp_text, action_result, "attachment comment")):
+        if phantom.is_fail(
+            self._check_rt_write_rejection(resp_text, action_result, "attachment comment")
+        ):
             return action_result.get_status()
 
         return action_result.set_status(phantom.APP_SUCCESS, RT_SUCC_ADD_ATTACHMENT)
@@ -828,7 +955,9 @@ if __name__ == "__main__":
     argparser.add_argument("input_test_json", help="Input Test JSON file")
     argparser.add_argument("-u", "--username", help="username", required=False)
     argparser.add_argument("-p", "--password", help="password", required=False)
-    argparser.add_argument("-v", "--verify", action="store_true", help="verify", required=False, default=False)
+    argparser.add_argument(
+        "-v", "--verify", action="store_true", help="verify", required=False, default=False
+    )
 
     args = argparser.parse_args()
     session_id = None
@@ -860,7 +989,9 @@ if __name__ == "__main__":
             headers["Referer"] = login_url
 
             print("Logging into Platform to get the session id")
-            r2 = requests.post(login_url, verify=verify, timeout=DEFAULT_TIMEOUT, data=data, headers=headers)
+            r2 = requests.post(
+                login_url, verify=verify, timeout=DEFAULT_TIMEOUT, data=data, headers=headers
+            )
             session_id = r2.cookies["sessionid"]
         except Exception as e:
             print("Unable to get session id from the platfrom. Error: " + str(e))
