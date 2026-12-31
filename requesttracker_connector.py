@@ -285,10 +285,7 @@ class RTConnector(BaseConnector):
     def _is_rt_id(self, rt_id):
         # Check that ticket and attachment IDs are integers
         try:
-            if int(rt_id) > 0:
-                return True
-            else:
-                return False
+            return bool(int(rt_id) > 0)
         except Exception:
             return False
 
