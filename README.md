@@ -1,7 +1,7 @@
 # Request Tracker
 
 Publisher: Splunk <br>
-Connector Version: 2.3.4 <br>
+Connector Version: 2.3.5 <br>
 Product Vendor: Best Practical Solutions <br>
 Product Name: Request Tracker <br>
 Minimum Product Version: 7.0.0
