@@ -11,7 +11,7 @@
     "product_vendor": "Best Practical Solutions",
     "product_name": "Request Tracker",
     "product_version_regex": ".*",
-    "min_phantom_version": "6.1.1",
+    "min_phantom_version": "7.0.0",
     "latest_tested_versions": [
         "On-prem, Version 4.2.11"
     ],
@@ -19,7 +19,7 @@
     "logo": "logo_bestpractical.svg",
     "logo_dark": "logo_bestpractical_dark.svg",
     "license": "Copyright (c) 2016-2026 Splunk Inc.",
-    "python_version": "3.9, 3.13",
+    "python_version": "3.13",
     "configuration": {
         "device_url": {
             "data_type": "string",
@@ -1367,9 +1367,6 @@
             "versions": "EQ(*)"
         }
     ],
-    "pip39_dependencies": {
-        "wheel": []
-    },
     "pip313_dependencies": {
         "wheel": []
     }
